@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Song Sorter</title>
+
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    text-align: center;
+    margin-top: 30px;
+  }
+
+  .song {
+    width: 220px;
+    display: inline-block;
+    margin: 10px;
+    cursor: pointer;
+    vertical-align: top; /* keeps songs aligned horizontally */
+  }
+
+  .song img {
+    width: 200px;
+    height: 200px;
+    object-fit: cover;
+    border-radius: 10px;
+    transition: 0.2s;
+  }
+
+  .song:hover img {
+    transform: scale(1.05);
+    box-shadow: 0 0 15px rgba(0,0,0,0.3);
+  }
+
+  /* Song title styling */
+  .song div {
+    margin-top: 8px;
+    max-width: 200px;       /* same width as image */
+    height: 3em;            /* fixed height for alignment (approx 2 lines) */
+    overflow-wrap: break-word;
+    word-break: break-word;
+    text-align: center;
+    font-size: 14px;
+    line-height: 1.2em;
+    display: flex;
+    align-items: center;     /* vertically center if one line */
+    justify-content: center; /* horizontal center */
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  button {
+    padding: 10px 16px;
+    margin: 10px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  table {
+    margin: auto;
+    border-collapse: collapse;
+  }
+
+  th, td {
+    padding: 8px 14px;
+    border: 1px solid #ccc;
+  }
+
+  th {
+    background: #5bc0de;
+    color: white;
+  }
+</style>
+</head>
+
+
+<body>
+
+<h1>Song Sorter</h1>
+<p>Click the song you prefer</p>
+
+<div id="battle">
+  <div class="song" onclick="choose('left')">
+    <img id="leftImg">
+    <div id="leftName"></div>
+  </div>
+
+  <div class="song" onclick="choose('right')">
+    <img id="rightImg">
+    <div id="rightName"></div>
+  </div>
+</div>
+
+<br>
+<button onclick="choose('draw')">🤝 Draw</button>
+<button onclick="undo()">↩ Undo</button>
+
+<p id="progress"></p>
+
+<script>
+/* ================= SONG DATA ================= */
+const songs = [
+  { name: "=LOVE", img: "covers/=LOVE.jpg" },
+  { name: "記憶のどこかで", img: "covers/=LOVE.jpg" },
+  { name: "Start!", img: "covers/=LOVE.jpg" },
+  { name: "ようこそ！イコラブ沼", img: "covers/Bokura no Seifuku Christmas.jpg" },
+  { name: "届いてLOVE YOU♡", img: "covers/Bokura no Seifuku Christmas.jpg" },
+  { name: "僕らの制服クリスマス", img: "covers/Bokura no Seifuku Christmas.jpg" },
+  { name: "手遅れcaution", img: "covers/Teokure Caution.jpg" },
+  { name: "「部活中に目が合うなって思ってたんだ」", img: "covers/Teokure Caution.jpg" },
+  { name: "樹愛羅、助けに来たぞ", img: "covers/Teokure Caution.jpg" },
+  { name: "Want you! Want you!", img: "covers/Want you! Want you!.jpg" },
+  { name: "今、この船に乗れ！", img: "covers/Want you! Want you!.jpg" },
+  { name: "アイカツハッピーエンド ", img: "covers/Want you! Want you!.jpg" },
+  { name: "探せ ダイヤモンドリリー", img: "covers/Sagase Diamond Lily.jpg" },
+  { name: "いらない ツインテール", img: "covers/Sagase Diamond Lily.jpg" },
+  { name: "虹の素", img: "covers/Sagase Diamond Lily.jpg" },
+  { name: "ズルいよ ズルいね", img: "covers/Zurui yo Zurui ne.jpg" },
+  { name: "Sweetest girl", img: "covers/Zurui yo Zurui ne.jpg" },
+  { name: "推しのいる世界", img: "covers/Zurui yo Zurui ne.jpg" },
+  { name: "CAMEO", img: "covers/CAMEO.jpg" },
+  { name: "「君と私の歌」", img: "covers/CAMEO.jpg" },
+  { name: "My Voice Is For You", img: "covers/CAMEO.jpg" },
+  { name: "青春“サブリミナル” ", img: "covers/Seishun Subliminal.png" },
+  { name: "しゅきぴ", img: "covers/Seishun Subliminal.png" },
+  { name: "流星群", img: "covers/Seishun Subliminal.png" },
+  { name: "ウィークエンドシトロン", img: "covers/Weekend Citron.png" },
+  { name: "ズッ友案件", img: "covers/Weekend Citron.png" },
+  { name: "夏祭り恋慕う", img: "covers/Weekend Citron.png" },
+  { name: "祝祭", img: "covers/Weekend Citron.png" },
+  { name: "The 5th", img: "covers/The 5th.png" },
+  { name: "お姫様にしてよ！", img: "covers/The 5th.png" },
+  { name: "Poison Girl", img: "covers/The 5th.png" },
+  { name: "BPM170の君へ", img: "covers/The 5th.png" },
+  { name: "あの子コンプレックス", img: "covers/Anoko Complex.png" },
+  { name: "笑顔のレシピ", img: "covers/Anoko Complex.png" },
+  { name: "知らんけど", img: "covers/Anoko Complex.png" },
+  { name: "僕のヒロイン", img: "covers/Anoko Complex.png" },
+  { name: "Be Selfish", img: "covers/Be Selfish.png" },
+  { name: "好きって、言えなかった", img: "covers/Be Selfish.png" },
+  { name: "わたし、魔法使い", img: "covers/Be Selfish.png" },
+  { name: "真夜中マーメイド", img: "covers/Be Selfish.png" },
+  { name: "この空がトリガー", img: "covers/Kono Sora ga Trigger.jpg" },
+  { name: "Junkies", img: "covers/Kono Sora ga Trigger.jpg" },
+  { name: "ラブクリエイト", img: "covers/Kono Sora ga Trigger.jpg" },
+  { name: "Kiara Tiara", img: "covers/Kono Sora ga Trigger.jpg" },
+  { name: "ナツマトぺ", img: "covers/Natsumatope.png" },
+  { name: "だからとて", img: "covers/Natsumatope.png" },
+  { name: "ヒロインズ", img: "covers/Natsumatope.png" },
+  { name: "ラブロケ", img: "covers/Natsumatope.png" },
+  { name: "ラストノートしか知らない", img: "covers/Last Note Shika Shiranai.png" },
+  { name: "「ドライブ デート 都内」", img: "covers/Last Note Shika Shiranai.png" },
+  { name: "狂想カタストロフィ", img: "covers/Last Note Shika Shiranai.png" },
+  { name: "どこが好きか言って;", img: "covers/Last Note Shika Shiranai.png" },
+  { name: "呪って呪って", img: "covers/Norotte Norotte.png" },
+  { name: "誰にもバレずに", img: "covers/Norotte Norotte.png" },
+  { name: "君の第３ボタン", img: "covers/Norotte Norotte.png" },
+  { name: "絶対アイドル辞めないで", img: "covers/Zettai Idol Yamenaide.jpg" },
+  { name: "仲直りシュークリーム", img: "covers/Zettai Idol Yamenaide.jpg" },
+  { name: "海とレモンティー", img: "covers/Zettai Idol Yamenaide.jpg" },
+  { name: "とくべチュ、して", img: "covers/Tokubechu, Shite.jpg" },
+  { name: "恋人以上、 好き未満", img: "covers/Tokubechu, Shite.jpg" },
+  { name: "超特急逃走中", img: "covers/Tokubechu, Shite.jpg" },
+  { name: "ラブソングに襲われる", img: "covers/Love Song ni Osowareru.jpg" },
+  { name: "Queens", img: "covers/Love Song ni Osowareru.jpg" },
+  { name: "木漏れ日メゾフォルテ", img: "covers/Love Song ni Osowareru.jpg" },
+  { name: "内緒バナシ", img: "covers/Naisho Banashi.png" },
+  { name: "桜の咲く音がした", img: "covers/Zenbu, Naisho.png" },
+  { name: "Oh! Darling", img: "covers/Zenbu, Naisho.png" },
+  { name: "セノビーインラブ", img: "covers/Zenbu, Naisho.png" },
+  { name: "現役アイドルちゅ〜", img: "covers/Zenbu, Naisho.png" },
+  { name: "拝啓 貴方様", img: "covers/Zenbu, Naisho.png" },
+  { name: "24/7", img: "covers/Zenbu, Naisho.png" },
+  { name: "お姉さんじゃダメですか？", img: "covers/Zenbu, Naisho.png" },
+  { name: "cinema", img: "covers/Zenbu, Naisho.png" },
+  { name: "866", img: "covers/Zenbu, Naisho.png" },
+  { name: "宝物はグリーン", img: "covers/Takaramono wa green.png" },
+  { name: "次に会えた時何を話そうかな", img: "covers/Tsugi ni aetatoki nani wo hanasoukana.jpeg" },
+  { name: "Triple Date", img: "covers/Triple Date.png" },
+];
+
+/* ================= STATE ================= */
+let points = {};
+songs.forEach(s => points[s.name] = 0);
+
+let battles = 0;
+let history = [];
+
+let queues = [];
+let merge = null;
+
+
+function shuffle(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+}
+
+
+
+/* ================= INITIAL SPLIT ================= */
+
+function init() {
+  shuffle(songs);                // ✅ RANDOMISE ONCE
+  queues = songs.map(s => [s]);
+  nextMerge();
+}
+
+/* ================= NEXT MERGE ================= */
+function nextMerge() {
+  if (queues.length === 1) {
+    showResults();
+    return;
+  }
+
+  let left = queues.shift();
+  let right = queues.shift();
+
+  merge = {
+    left,
+    right,
+    i: 0,
+    j: 0,
+    out: []
+  };
+
+  showBattle();
+}
+
+/* ================= SHOW BATTLE ================= */
+function showBattle() {
+  if (!merge) return;
+
+  if (merge.i >= merge.left.length && merge.j >= merge.right.length) {
+    queues.push(merge.out);
+    merge = null;
+    nextMerge();
+    return;
+  }
+
+  if (merge.i >= merge.left.length) {
+    merge.out.push(...merge.right.slice(merge.j));
+    merge.j = merge.right.length;
+    showBattle();
+    return;
+  }
+
+  if (merge.j >= merge.right.length) {
+    merge.out.push(...merge.left.slice(merge.i));
+    merge.i = merge.left.length;
+    showBattle();
+    return;
+  }
+
+  const L = merge.left[merge.i];
+  const R = merge.right[merge.j];
+
+  leftImg.src = L.img;
+  leftName.textContent = L.name;
+
+  rightImg.src = R.img;
+  rightName.textContent = R.name;
+
+  
+}
+
+/* ================= CHOOSE ================= */
+function choose(choice) {
+  if (!merge) return;
+
+  history.push(JSON.stringify({
+    queues,
+    merge,
+    points,
+    battles
+  }));
+
+  const L = merge.left[merge.i];
+  const R = merge.right[merge.j];
+
+  battles++;
+
+  if (choice === "left") {
+    merge.out.push(L);
+    merge.i++;
+    points[L.name] += 2;        // WIN = 2
+  }
+  else if (choice === "right") {
+    merge.out.push(R);
+    merge.j++;
+    points[R.name] += 2;        // WIN = 2
+  }
+  else {
+    merge.out.push(L, R);
+    merge.i++;
+    merge.j++;
+    points[L.name] += 1;        // DRAW = 1
+    points[R.name] += 1;
+  }
+
+  showBattle();
+}
+
+/* ================= UNDO ================= */
+function undo() {
+  if (!history.length) return;
+
+  const prev = JSON.parse(history.pop());
+  queues = prev.queues;
+  merge = prev.merge;
+  points = prev.points;
+  battles = prev.battles;
+
+  showBattle();
+}
+
+/* ================= RESULTS ================= */
+function showResults() {
+  const ranked = [...songs].sort(
+    (a, b) => points[b.name] - points[a.name]
+  );
+
+  document.body.innerHTML = `
+    <h1>Final Ranking</h1>
+    <p>Total battles: ${battles}</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Rank</th>
+          <th>Song</th>
+          <th>Points</th>
+        </tr>
+      </thead>
+      <tbody id="rankBody"></tbody>
+    </table>
+  `;
+
+  const rankBody = document.getElementById("rankBody");
+
+  let rank = 1;
+  let prevPoints = null;
+  let shownRank = 1;
+
+  ranked.forEach((s, i) => {
+    if (prevPoints !== null && points[s.name] < prevPoints) {
+      shownRank = i + 1;
+    }
+
+    rankBody.innerHTML += `
+      <tr>
+        <td>${shownRank}</td>
+        <td>${s.name}</td>
+        <td>${points[s.name]}</td>
+      </tr>
+    `;
+
+    prevPoints = points[s.name];
+  });
+}
+
+/* ================= START ================= */
+init();
+</script>
+
+</body>
+</html>
